@@ -79,11 +79,11 @@ async def test_delete_menu_item_no_borra_el_item_maestro(api, db_session, ids):
 
 
 @pytest.mark.asyncio
-async def test_delete_menu_item_inexistente_retorna_500(api, ids):
+async def test_delete_menu_item_inexistente_retorna_404(api, ids):
     response = await api.delete("/catalog/delete-menu-item/999999")
 
-    assert response.status_code == 500
-    assert "No existe cobot_catalog" in response.json()["detail"]
+    assert response.status_code == 404
+    assert response.json()["detail"]["status"] == "warning"
 
 
 # ---------- delete-item (catalog_item) ----------
@@ -106,12 +106,14 @@ async def test_delete_item_elimina_el_registro(api, db_session, ids):
 
 
 @pytest.mark.asyncio
-async def test_delete_item_asignado_a_cobot_falla_por_fk_y_no_borra(
+async def test_delete_item_asignado_a_cobot_retorna_409_y_no_borra(
     api, db_session, ids
 ):
     response = await api.delete(f"/catalog/delete-item/{ids['id_item']}")
 
-    assert response.status_code == 500
+    assert response.status_code == 409
+    assert response.json()["detail"]["status"] == "warning"
+
     remaining = await _scalar(
         db_session,
         "SELECT COUNT(*) FROM catalog_item WHERE id_item = :i",
@@ -121,8 +123,8 @@ async def test_delete_item_asignado_a_cobot_falla_por_fk_y_no_borra(
 
 
 @pytest.mark.asyncio
-async def test_delete_item_inexistente_retorna_500(api):
+async def test_delete_item_inexistente_retorna_404(api):
     response = await api.delete("/catalog/delete-item/999999")
 
-    assert response.status_code == 500
-    assert "No existe item" in response.json()["detail"]
+    assert response.status_code == 404
+    assert response.json()["detail"]["status"] == "warning"

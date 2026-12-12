@@ -12,6 +12,7 @@ from app.models.db_exceptions import (
     ItemAlreadyExistsError,
     ItemInUseError,
     ItemNotFoundError,
+    RecordNotFoundError,
 )
 from app.repositories import catalog_respository
 from app.repositories.catalog_respository import CatalogRepository
@@ -483,7 +484,7 @@ def _db_error(sqlstate):
 async def test_delete_sqlstate_p0002_lanza_not_found(repo, db, method):
     db.execute.side_effect = _db_error("P0002")
 
-    with pytest.raises(ItemNotFoundError):
+    with pytest.raises(RecordNotFoundError):
         await getattr(repo, method)(7)
 
     db.rollback.assert_awaited_once()

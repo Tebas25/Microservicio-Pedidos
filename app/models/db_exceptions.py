@@ -20,7 +20,7 @@ class CatalogError(RuntimeError):
     """Base de errores del catálogo."""
 
 
-class ItemNotFoundError(CatalogError):
+class RecordNotFoundError(CatalogError):
     """El registro a eliminar no existe."""
 
 

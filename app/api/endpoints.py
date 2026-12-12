@@ -11,6 +11,7 @@ from app.models.db_exceptions import (
     ItemAlreadyExistsError,
     ItemInUseError,
     ItemNotFoundError,
+    RecordNotFoundError,
 )
 from app.schemas.catalog_dto import UpdateItemStatus
 from app.schemas.get_cobot_dto import CobotListDto
@@ -126,7 +127,7 @@ async def delete_cobot_catalog(
 ):
     try:
         await service.delete_cobot_catalog(id_cobot_catalog)
-    except ItemNotFoundError:
+    except RecordNotFoundError:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail={"status": "warning", "message": "La bebida no existe en el menú"},
@@ -152,7 +153,7 @@ async def delete_item_catalog(
 ):
     try:
         await service.delete_item_catalog(id_item)
-    except ItemNotFoundError:
+    except RecordNotFoundError:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail={

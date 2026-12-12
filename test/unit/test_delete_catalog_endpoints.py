@@ -9,7 +9,7 @@ from app.api.endpoints import router
 from app.models.db_exceptions import (
     CatalogDatabaseError,
     ItemInUseError,
-    ItemNotFoundError,
+    RecordNotFoundError,
 )
 
 
@@ -53,7 +53,7 @@ def test_delete_item_id_no_numerico_retorna_422(client, service_mock):
 
 
 def test_delete_item_inexistente_retorna_404(client, service_mock):
-    service_mock.delete_item_catalog.side_effect = ItemNotFoundError("no existe")
+    service_mock.delete_item_catalog.side_effect = RecordNotFoundError("no existe")
 
     response = client.delete("/catalog/delete-item/1")
 
@@ -106,7 +106,7 @@ def test_delete_menu_item_id_no_numerico_retorna_422(client, service_mock):
 
 
 def test_delete_menu_item_inexistente_retorna_404(client, service_mock):
-    service_mock.delete_cobot_catalog.side_effect = ItemNotFoundError("no existe")
+    service_mock.delete_cobot_catalog.side_effect = RecordNotFoundError("no existe")
 
     response = client.delete("/catalog/delete-menu-item/2")
 

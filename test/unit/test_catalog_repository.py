@@ -16,6 +16,7 @@ pytestmark = pytest.mark.asyncio
 
 # ---------- ayudas ----------
 
+
 def make_session(rows=None):
     """AsyncSession falsa: execute() devuelve un resultado cuyas filas son `rows`."""
     result = MagicMock()
@@ -59,6 +60,7 @@ FILA_ITEM = {
 
 # ---------- constructor ----------
 
+
 async def test_guarda_la_sesion():
     db = make_session()
 
@@ -66,6 +68,7 @@ async def test_guarda_la_sesion():
 
 
 # ---------- get_cobot ----------
+
 
 async def test_get_cobot_convierte_cada_fila_con_cobot_dto(monkeypatch):
     class FakeDto:
@@ -89,6 +92,7 @@ async def test_get_cobot_sin_filas_devuelve_lista_vacia():
 
 
 # ---------- get_menu ----------
+
 
 async def test_get_menu_devuelve_los_items_del_cobot_en_orden():
     otra = {**FILA_MENU, "nombre_item": "Daiquiri", "precio_item": Decimal("6.00")}
@@ -141,13 +145,19 @@ async def test_get_menu_es_solo_lectura():
 
 # ---------- get_all_items ----------
 
+
 async def test_get_all_items_devuelve_menu_items():
-    db = make_session([FILA_ITEM, {**FILA_ITEM, "id_item": 8, "nombre_item": "Daiquiri"}])
+    db = make_session(
+        [FILA_ITEM, {**FILA_ITEM, "id_item": 8, "nombre_item": "Daiquiri"}]
+    )
 
     items = await CatalogRepository(db).get_all_items()
 
     assert all(isinstance(i, MenuItem) for i in items)
-    assert [(i.id_item, i.nombre_item) for i in items] == [(7, "Mojito"), (8, "Daiquiri")]
+    assert [(i.id_item, i.nombre_item) for i in items] == [
+        (7, "Mojito"),
+        (8, "Daiquiri"),
+    ]
 
 
 async def test_get_all_items_llama_a_la_funcion_sin_parametros():
@@ -156,7 +166,7 @@ async def test_get_all_items_llama_a_la_funcion_sin_parametros():
     await CatalogRepository(db).get_all_items()
 
     assert "get_all_items()" in sql_of(db)
-    assert len(db.execute.await_args.args) == 1   # sin diccionario de parámetros
+    assert len(db.execute.await_args.args) == 1  # sin diccionario de parámetros
 
 
 async def test_get_all_items_sin_filas_devuelve_lista_vacia():
@@ -171,6 +181,7 @@ async def test_get_all_items_con_una_fila_invalida_lanza_validation_error():
 
 
 # ---------- get_last_update_date ----------
+
 
 async def test_get_last_update_date_devuelve_la_fecha_como_texto():
     db = make_session([{"ultima_actualizacion_catalogo": "2026-10-22T10:00:00"}])
@@ -200,15 +211,18 @@ async def test_get_last_update_date_llama_a_la_funcion_con_el_id_del_cobot():
 
 
 async def test_get_last_update_date_usa_solo_la_primera_fila():
-    db = make_session([
-        {"ultima_actualizacion_catalogo": "primera"},
-        {"ultima_actualizacion_catalogo": "segunda"},
-    ])
+    db = make_session(
+        [
+            {"ultima_actualizacion_catalogo": "primera"},
+            {"ultima_actualizacion_catalogo": "segunda"},
+        ]
+    )
 
     assert await CatalogRepository(db).get_last_update_date("cobot-1") == "primera"
 
 
 # ---------- add_item ----------
+
 
 async def test_add_item_ejecuta_el_procedimiento_con_sus_parametros():
     db = make_session()
@@ -271,10 +285,13 @@ async def test_add_item_sin_orig_usa_el_texto_completo_del_error():
 
 # ---------- add_item_to_catalog ----------
 
+
 async def test_add_item_to_catalog_ejecuta_el_procedimiento_con_sus_parametros():
     db = make_session()
 
-    await CatalogRepository(db).add_item_to_catalog("cobot-1", "Mojito", Decimal("5.50"))
+    await CatalogRepository(db).add_item_to_catalog(
+        "cobot-1", "Mojito", Decimal("5.50")
+    )
 
     assert "CALL add_item_to_cobot_catalog(" in sql_of(db)
     assert params_of(db) == {
@@ -287,17 +304,23 @@ async def test_add_item_to_catalog_ejecuta_el_procedimiento_con_sus_parametros()
 async def test_add_item_to_catalog_envia_el_precio_como_decimal_sin_perder_precision():
     db = make_session()
 
-    await CatalogRepository(db).add_item_to_catalog("cobot-1", "Mojito", Decimal("0.10"))
+    await CatalogRepository(db).add_item_to_catalog(
+        "cobot-1", "Mojito", Decimal("0.10")
+    )
 
     enviado = params_of(db)["p_precio_item"]
-    assert isinstance(enviado, Decimal)   # un float aquí perdería precisión (0.1 != Decimal("0.10"))
+    assert isinstance(
+        enviado, Decimal
+    )  # un float aquí perdería precisión (0.1 != Decimal("0.10"))
     assert enviado == Decimal("0.10")
 
 
 async def test_add_item_to_catalog_hace_commit_y_no_devuelve_nada():
     db = make_session()
 
-    resultado = await CatalogRepository(db).add_item_to_catalog("cobot-1", "Mojito", Decimal("5.50"))
+    resultado = await CatalogRepository(db).add_item_to_catalog(
+        "cobot-1", "Mojito", Decimal("5.50")
+    )
 
     assert resultado is None
     db.commit.assert_awaited_once()
@@ -310,7 +333,9 @@ async def test_add_item_to_catalog_item_inexistente_lanza_item_not_found():
     db.execute.side_effect = original
 
     with pytest.raises(ItemNotFoundError) as exc:
-        await CatalogRepository(db).add_item_to_catalog("cobot-1", "Mojito", Decimal("5.50"))
+        await CatalogRepository(db).add_item_to_catalog(
+            "cobot-1", "Mojito", Decimal("5.50")
+        )
 
     assert exc.value.nombre_item == "Mojito"
     assert exc.value.__cause__ is original
@@ -324,7 +349,9 @@ async def test_add_item_to_catalog_con_otro_error_lo_relanza_tal_cual():
     db.execute.side_effect = original
 
     with pytest.raises(DBAPIError) as exc:
-        await CatalogRepository(db).add_item_to_catalog("cobot-1", "Mojito", Decimal("5.50"))
+        await CatalogRepository(db).add_item_to_catalog(
+            "cobot-1", "Mojito", Decimal("5.50")
+        )
 
     assert exc.value is original
     db.rollback.assert_awaited_once()
@@ -335,10 +362,13 @@ async def test_add_item_to_catalog_sin_orig_usa_el_texto_completo_del_error():
     db.execute.side_effect = DBAPIError("CALL x: el item no existe", {}, None)
 
     with pytest.raises(ItemNotFoundError):
-        await CatalogRepository(db).add_item_to_catalog("cobot-1", "Mojito", Decimal("5.50"))
+        await CatalogRepository(db).add_item_to_catalog(
+            "cobot-1", "Mojito", Decimal("5.50")
+        )
 
 
 # ---------- update_item_status ----------
+
 
 async def test_update_item_status_ejecuta_el_procedimiento_con_sus_parametros():
     db = make_session()
@@ -356,7 +386,9 @@ async def test_update_item_status_ejecuta_el_procedimiento_con_sus_parametros():
 async def test_update_item_status_hace_commit_y_no_devuelve_nada():
     db = make_session()
 
-    resultado = await CatalogRepository(db).update_item_status(True, "Mojito", "cobot-1")
+    resultado = await CatalogRepository(db).update_item_status(
+        True, "Mojito", "cobot-1"
+    )
 
     assert resultado is None
     db.commit.assert_awaited_once()
@@ -371,7 +403,7 @@ async def test_update_item_status_con_error_hace_rollback_y_lanza_runtime_error(
     with pytest.raises(RuntimeError) as exc:
         await CatalogRepository(db).update_item_status(True, "Mojito", "cobot-1")
 
-    assert exc.value.__context__ is original   # el error original queda encadenado
+    assert exc.value.__context__ is original  # el error original queda encadenado
     db.rollback.assert_awaited_once()
     db.commit.assert_not_awaited()
     salida = capsys.readouterr().out
@@ -380,6 +412,7 @@ async def test_update_item_status_con_error_hace_rollback_y_lanza_runtime_error(
 
 
 # ---------- update_item_price ----------
+
 
 async def test_update_item_price_ejecuta_el_procedimiento_con_sus_parametros():
     db = make_session()
@@ -413,5 +446,58 @@ async def test_update_item_price_con_error_hace_rollback_y_lanza_runtime_error()
         await CatalogRepository(db).update_item_price(6.5, "Mojito", "cobot-1")
 
     assert exc.value.__context__ is original
+    db.rollback.assert_awaited_once()
+    db.commit.assert_not_awaited()
+
+
+@pytest.fixture
+def db():
+    return AsyncMock()
+
+
+@pytest.fixture
+def repo(db):
+    return CatalogRepository(db)  # ajusta si recibe otro nombre/argumentos
+
+
+DELETE_CASES = [
+    ("delete_item_catalog", "delete_item_catalog", "p_id_item"),
+    ("delete_cobot_catalog", "delete_cobot_catalog", "p_id_cobot_catalog"),
+]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("method, procedure, param", DELETE_CASES)
+async def test_delete_ejecuta_call_con_parametro_correcto(
+    repo, db, method, procedure, param
+):
+    await getattr(repo, method)(7)
+
+    stmt, params = db.execute.await_args.args
+    assert f"CALL {procedure}" in str(stmt)
+    assert params == {param: 7}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("method, procedure, param", DELETE_CASES)
+async def test_delete_hace_commit_si_todo_sale_bien(repo, db, method, procedure, param):
+    await getattr(repo, method)(7)
+
+    db.commit.assert_awaited_once()
+    db.rollback.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("method, procedure, param", DELETE_CASES)
+async def test_delete_hace_rollback_y_lanza_runtime_error(
+    repo, db, method, procedure, param
+):
+    db.execute.side_effect = DBAPIError(
+        "CALL x", {}, Exception("no existe el registro")
+    )
+
+    with pytest.raises(RuntimeError, match="no existe el registro"):
+        await getattr(repo, method)(7)
+
     db.rollback.assert_awaited_once()
     db.commit.assert_not_awaited()

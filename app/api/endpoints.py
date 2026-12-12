@@ -116,3 +116,35 @@ async def update_item_price(
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e)
         )
+
+
+@router.delete("/delete-item/{id_item}", status_code=status.HTTP_200_OK)
+async def delete_item_catalog(
+    id_item: int, service: CatalogService = Depends(get_catalog_service)
+):
+    try:
+        await service.delete_item_catalog(id_item)
+        return {
+            "status": "success",
+            "message": "Se ha eliminado la bebida correctamente",
+        }
+    except RuntimeError as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e)
+        )
+
+
+@router.delete("/delete-menu-item/{id_cobot_catalog}", status_code=status.HTTP_200_OK)
+async def delete_cobot_catalog(
+    id_cobot_catalog: int, service: CatalogService = Depends(get_catalog_service)
+):
+    try:
+        await service.delete_cobot_catalog(id_cobot_catalog)
+        return {
+            "status": "success",
+            "message": "Se ha eliminado la bebida del menú correctamente",
+        }
+    except RuntimeError as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e)
+        )

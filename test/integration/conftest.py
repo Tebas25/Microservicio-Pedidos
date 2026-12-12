@@ -126,6 +126,45 @@ BEGIN
 END;
 $$;
 """
+DELETE_COBOT_CATALOG_SP_SQL = """
+CREATE OR REPLACE PROCEDURE public.delete_cobot_catalog(IN p_id_cobot_catalog integer)
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_deleted integer;
+BEGIN
+    DELETE FROM public.cobot_catalog
+    WHERE id_cobot_catalog = p_id_cobot_catalog;
+
+    GET DIAGNOSTICS v_deleted = ROW_COUNT;
+
+    IF v_deleted = 0 THEN
+        RAISE EXCEPTION 'No existe cobot_catalog con id %', p_id_cobot_catalog
+            USING ERRCODE = 'P0002';
+    END IF;
+END;
+$$;
+"""
+
+DELETE_ITEM_CATALOG_SP_SQL = """
+CREATE OR REPLACE PROCEDURE public.delete_item_catalog(IN p_id_item integer)
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_deleted integer;
+BEGIN
+    DELETE FROM public.catalog_item
+    WHERE id_item = p_id_item;
+
+    GET DIAGNOSTICS v_deleted = ROW_COUNT;
+
+    IF v_deleted = 0 THEN
+        RAISE EXCEPTION 'No existe item con id %', p_id_item
+            USING ERRCODE = 'P0002';
+    END IF;
+END;
+$$;
+"""
 
 
 @pytest_asyncio.fixture
@@ -140,6 +179,8 @@ async def engine():
 
         await conn.exec_driver_sql(UPDATE_SP_SQL)
         await conn.exec_driver_sql(UPDATE_PRICE_SP_SQL)
+        await conn.exec_driver_sql(DELETE_COBOT_CATALOG_SP_SQL)
+        await conn.exec_driver_sql(DELETE_ITEM_CATALOG_SP_SQL)
 
     yield eng
 
@@ -151,6 +192,12 @@ async def engine():
         await conn.exec_driver_sql(
             "DROP PROCEDURE IF EXISTS public.update_menu_item_price"
             "(numeric, character varying, character varying)"
+        )
+        await conn.exec_driver_sql(
+            "DROP PROCEDURE IF EXISTS public.delete_cobot_catalog(integer)"
+        )
+        await conn.exec_driver_sql(
+            "DROP PROCEDURE IF EXISTS public.delete_item_catalog(integer)"
         )
         await conn.exec_driver_sql("DROP TABLE IF EXISTS public.cobot_catalog")
         await conn.exec_driver_sql("DROP TABLE IF EXISTS public.catalog_item")

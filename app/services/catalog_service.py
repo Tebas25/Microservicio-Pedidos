@@ -20,3 +20,9 @@ class CatalogService:
             update_item_price.item_name,
             update_item_price.id_cobot,
         )
+
+    async def delete_item_catalog(self, id_item: int) -> None:
+        return await self.catalog_repository.delete_item_catalog(id_item)
+
+    async def delete_cobot_catalog(self, id_cobot_catalog: int) -> None:
+        return await self.catalog_repository.delete_cobot_catalog(id_cobot_catalog)

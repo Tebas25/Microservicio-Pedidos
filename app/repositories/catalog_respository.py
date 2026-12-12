@@ -135,3 +135,24 @@ class CatalogRepository:
         except DBAPIError as exc:
             await self.db.rollback()
             raise RuntimeError()
+
+    async def delete_item_catalog(self, id_item: int) -> None:
+        try:
+            await self.db.execute(
+                text("CALL delete_item_catalog(:p_id_item)"), {"p_id_item": id_item}
+            )
+            await self.db.commit()
+        except DBAPIError as exc:
+            await self.db.rollback()
+            raise RuntimeError(str(exc.orig) if exc.orig else str(exc)) from exc
+
+    async def delete_cobot_catalog(self, id_cobot_catalog: int) -> None:
+        try:
+            await self.db.execute(
+                text("CALL delete_cobot_catalog(:p_id_cobot_catalog)"),
+                {"p_id_cobot_catalog": id_cobot_catalog},
+            )
+            await self.db.commit()
+        except DBAPIError as exc:
+            await self.db.rollback()
+            raise RuntimeError(str(exc.orig) if exc.orig else str(exc)) from exc

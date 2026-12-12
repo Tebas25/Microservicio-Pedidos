@@ -11,6 +11,7 @@ from app.models.db_exceptions import (
     ItemAlreadyExistsError,
     ItemInUseError,
     ItemNotFoundError,
+    RecordNotFoundError,
 )
 from app.schemas.get_cobot_dto import CobotDto
 
@@ -156,7 +157,7 @@ class CatalogRepository:
             state = _sqlstate(exc)
 
             if state == NO_DATA_FOUND:
-                raise ItemNotFoundError(f"No existe {label} con id {value}") from exc
+                raise RecordNotFoundError(f"No existe {label} con id {value}") from exc
             if state == FOREIGN_KEY_VIOLATION:
                 raise ItemInUseError(
                     f"El {label} está en uso y no se puede eliminar"

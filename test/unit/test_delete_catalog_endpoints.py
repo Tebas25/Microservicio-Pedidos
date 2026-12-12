@@ -6,6 +6,11 @@ from fastapi.testclient import TestClient
 
 from app.api.dependencies import get_catalog_service
 from app.api.endpoints import router
+from app.models.db_exceptions import (
+    CatalogDatabaseError,
+    ItemInUseError,
+    RecordNotFoundError,
+)
 
 
 @pytest.fixture
@@ -47,13 +52,31 @@ def test_delete_item_id_no_numerico_retorna_422(client, service_mock):
     service_mock.delete_item_catalog.assert_not_awaited()
 
 
-def test_delete_item_runtime_error_retorna_500(client, service_mock):
-    service_mock.delete_item_catalog.side_effect = RuntimeError("fallo en BD")
+def test_delete_item_inexistente_retorna_404(client, service_mock):
+    service_mock.delete_item_catalog.side_effect = RecordNotFoundError("no existe")
+
+    response = client.delete("/catalog/delete-item/1")
+
+    assert response.status_code == 404
+    assert response.json()["detail"]["status"] == "warning"
+
+
+def test_delete_item_en_uso_retorna_409(client, service_mock):
+    service_mock.delete_item_catalog.side_effect = ItemInUseError("en uso")
+
+    response = client.delete("/catalog/delete-item/1")
+
+    assert response.status_code == 409
+    assert response.json()["detail"]["status"] == "warning"
+
+
+def test_delete_item_error_bd_retorna_500(client, service_mock):
+    service_mock.delete_item_catalog.side_effect = CatalogDatabaseError("fallo")
 
     response = client.delete("/catalog/delete-item/1")
 
     assert response.status_code == 500
-    assert response.json()["detail"] == "fallo en BD"
+    assert response.json()["detail"]["status"] == "error"
 
 
 # ---------- delete-menu-item ----------
@@ -82,10 +105,19 @@ def test_delete_menu_item_id_no_numerico_retorna_422(client, service_mock):
     service_mock.delete_cobot_catalog.assert_not_awaited()
 
 
-def test_delete_menu_item_runtime_error_retorna_500(client, service_mock):
-    service_mock.delete_cobot_catalog.side_effect = RuntimeError("fallo en BD")
+def test_delete_menu_item_inexistente_retorna_404(client, service_mock):
+    service_mock.delete_cobot_catalog.side_effect = RecordNotFoundError("no existe")
+
+    response = client.delete("/catalog/delete-menu-item/2")
+
+    assert response.status_code == 404
+    assert response.json()["detail"]["status"] == "warning"
+
+
+def test_delete_menu_item_error_bd_retorna_500(client, service_mock):
+    service_mock.delete_cobot_catalog.side_effect = CatalogDatabaseError("fallo")
 
     response = client.delete("/catalog/delete-menu-item/2")
 
     assert response.status_code == 500
-    assert response.json()["detail"] == "fallo en BD"
+    assert response.json()["detail"]["status"] == "error"

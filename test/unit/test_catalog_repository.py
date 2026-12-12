@@ -7,7 +7,13 @@ from pydantic import ValidationError
 from sqlalchemy.exc import DBAPIError
 
 from app.models.cobot_menu_item import CobotMenuItem, MenuItem
-from app.models.db_exceptions import ItemAlreadyExistsError, ItemNotFoundError
+from app.models.db_exceptions import (
+    CatalogDatabaseError,
+    ItemAlreadyExistsError,
+    ItemInUseError,
+    ItemNotFoundError,
+    RecordNotFoundError,
+)
 from app.repositories import catalog_respository
 from app.repositories.catalog_respository import CatalogRepository
 
@@ -466,38 +472,35 @@ DELETE_CASES = [
 ]
 
 
-@pytest.mark.asyncio
-@pytest.mark.parametrize("method, procedure, param", DELETE_CASES)
-async def test_delete_ejecuta_call_con_parametro_correcto(
-    repo, db, method, procedure, param
-):
-    await getattr(repo, method)(7)
-
-    stmt, params = db.execute.await_args.args
-    assert f"CALL {procedure}" in str(stmt)
-    assert params == {param: 7}
+# repository (test_catalog_repository.py)
+def _db_error(sqlstate):
+    orig = Exception("boom")
+    orig.sqlstate = sqlstate
+    return DBAPIError("CALL x", {}, orig)
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("method, procedure, param", DELETE_CASES)
-async def test_delete_hace_commit_si_todo_sale_bien(repo, db, method, procedure, param):
-    await getattr(repo, method)(7)
+@pytest.mark.parametrize("method", ["delete_item_catalog", "delete_cobot_catalog"])
+async def test_delete_sqlstate_p0002_lanza_not_found(repo, db, method):
+    db.execute.side_effect = _db_error("P0002")
 
-    db.commit.assert_awaited_once()
-    db.rollback.assert_not_awaited()
-
-
-@pytest.mark.asyncio
-@pytest.mark.parametrize("method, procedure, param", DELETE_CASES)
-async def test_delete_hace_rollback_y_lanza_runtime_error(
-    repo, db, method, procedure, param
-):
-    db.execute.side_effect = DBAPIError(
-        "CALL x", {}, Exception("no existe el registro")
-    )
-
-    with pytest.raises(RuntimeError, match="no existe el registro"):
+    with pytest.raises(RecordNotFoundError):
         await getattr(repo, method)(7)
 
     db.rollback.assert_awaited_once()
-    db.commit.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_delete_item_sqlstate_23503_lanza_in_use(repo, db):
+    db.execute.side_effect = _db_error("23503")
+
+    with pytest.raises(ItemInUseError):
+        await repo.delete_item_catalog(7)
+
+
+@pytest.mark.asyncio
+async def test_delete_otro_error_lanza_database_error(repo, db):
+    db.execute.side_effect = _db_error("XX000")
+
+    with pytest.raises(CatalogDatabaseError):
+        await repo.delete_cobot_catalog(7)

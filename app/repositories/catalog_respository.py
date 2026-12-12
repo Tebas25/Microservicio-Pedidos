@@ -6,11 +6,21 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.cobot_menu_item import CobotMenuItem, MenuItem
 from app.models.db_exceptions import (
+    CatalogDatabaseError,
     CobotNotFoundError,
     ItemAlreadyExistsError,
+    ItemInUseError,
     ItemNotFoundError,
+    RecordNotFoundError,
 )
 from app.schemas.get_cobot_dto import CobotDto
+
+NO_DATA_FOUND = "P0002"
+FOREIGN_KEY_VIOLATION = "23503"
+
+
+def _sqlstate(exc: DBAPIError) -> str | None:
+    return getattr(exc.orig, "sqlstate", None) or getattr(exc.orig, "pgcode", None)
 
 
 class CatalogRepository:
@@ -136,23 +146,32 @@ class CatalogRepository:
             await self.db.rollback()
             raise RuntimeError()
 
-    async def delete_item_catalog(self, id_item: int) -> None:
+    async def _call_delete(
+        self, procedure: str, param: str, value: int, label: str
+    ) -> None:
         try:
-            await self.db.execute(
-                text("CALL delete_item_catalog(:p_id_item)"), {"p_id_item": id_item}
-            )
+            await self.db.execute(text(f"CALL {procedure}(:{param})"), {param: value})
             await self.db.commit()
         except DBAPIError as exc:
             await self.db.rollback()
-            raise RuntimeError(str(exc.orig) if exc.orig else str(exc)) from exc
+            state = _sqlstate(exc)
+
+            if state == NO_DATA_FOUND:
+                raise RecordNotFoundError(f"No existe {label} con id {value}") from exc
+            if state == FOREIGN_KEY_VIOLATION:
+                raise ItemInUseError(
+                    f"El {label} está en uso y no se puede eliminar"
+                ) from exc
+
+            raise CatalogDatabaseError(f"No se pudo eliminar el {label}") from exc
+
+    async def delete_item_catalog(self, id_item: int) -> None:
+        await self._call_delete("delete_item_catalog", "p_id_item", id_item, "item")
 
     async def delete_cobot_catalog(self, id_cobot_catalog: int) -> None:
-        try:
-            await self.db.execute(
-                text("CALL delete_cobot_catalog(:p_id_cobot_catalog)"),
-                {"p_id_cobot_catalog": id_cobot_catalog},
-            )
-            await self.db.commit()
-        except DBAPIError as exc:
-            await self.db.rollback()
-            raise RuntimeError(str(exc.orig) if exc.orig else str(exc)) from exc
+        await self._call_delete(
+            "delete_cobot_catalog",
+            "p_id_cobot_catalog",
+            id_cobot_catalog,
+            "item del menú",
+        )
